@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Veículos - Complexo Penal de Pirajuí</title>
+    <meta name="description" content="Sistema de gestão e controle de frotas de veículos.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- JsBarcode -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-overlay" class="login-overlay active">
+        <div class="login-box">
+            <div class="login-header">
+                <img src="brasao.png" alt="Brasão Polícia Penal" style="width: 80px; height: auto; margin-bottom: 12px; filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.3));">
+                <h2>Controle de Veículos</h2>
+                <p>Complexo Penal de Pirajuí</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group" style="text-align: left; margin-bottom: 12px;">
+                    <label for="login-username">Usuário</label>
+                    <input type="text" id="login-username" placeholder="Digite seu usuário" required>
+                </div>
+                <div class="form-group" style="text-align: left;">
+                    <label for="login-password">Senha de Acesso</label>
+                    <input type="password" id="login-password" placeholder="Digite a senha" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 16px;">Autenticar</button>
+                <p id="login-error" style="color: var(--danger); font-size: 13px; margin-top: 12px; display: none; font-weight: 500;">Senha incorreta. Tente novamente.</p>
+            </form>
+        </div>
+    </div>
+
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="brasao.png" alt="Brasão" style="width: 42px; height: auto;">
+                <h2 style="font-size: 18px; line-height: 1.2;">Controle de Veículos<br><span style="font-size: 12px; font-weight: normal; color: var(--text-secondary);">Complexo Penal de Pirajuí</span></h2>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item" data-target="settings">
+                    <i class="ph ph-gear"></i>
+                    <span>Configurações</span>
+                </a>
+                <a href="#" class="nav-item" data-target="maintenance">
+                    <i class="ph ph-wrench"></i>
+                    <span>Manutenção</span>
+                </a>
+                <a href="#" class="nav-item" data-target="movements">
+                    <i class="ph ph-arrows-left-right"></i>
+                    <span>Movimentação</span>
+                </a>
+                <a href="#" class="nav-item active" data-target="dashboard">
+                    <i class="ph ph-squares-four"></i>
+                    <span>Quadro da Frota</span>
+                </a>
+                <a href="#" class="nav-item" data-target="reports">
+                    <i class="ph ph-chart-line-up"></i>
+                    <span>Relatórios</span>
+                </a>
+                <a href="#" class="nav-item" data-target="users">
+                    <i class="ph ph-users"></i>
+                    <span>Usuários</span>
+                </a>
+                <a href="#" class="nav-item" data-target="vehicles">
+                    <i class="ph ph-car"></i>
+                    <span>Veículos</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="theme-toggle">
+                    <i class="ph ph-moon"></i>
+                    <span>Modo Escuro</span>
+                </button>
+                <button class="logout-btn" onclick="logout()" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px; background: transparent; border: 1px solid var(--danger); border-radius: var(--radius-md); color: var(--danger); font-weight: 500; cursor: pointer; margin-top: 12px; transition: var(--transition);">
+                    <i class="ph ph-sign-out"></i>
+                    <span>Sair do Sistema</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="topbar">
+                <div class="search-bar">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="text" placeholder="Buscar placas, modelos...">
+                </div>
+                
+                <div id="sync-status" title="Status de Sincronização Server-Cloud" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); margin-right: 20px;">
+                    <i class="ph ph-cloud-check" id="sync-icon" style="font-size: 20px;"></i>
+                    <span id="sync-text">Sincronizado</span>
+                </div>
+
+                <div class="user-actions">
+                    <button class="icon-btn">
+                        <i class="ph ph-bell"></i>
+                    </button>
+                    <div class="user-profile">
+                        <img src="https://ui-avatars.com/api/?name=User+Admin&background=0D8ABC&color=fff" alt="Admin Provider">
+                        <div class="user-info">
+                            <span class="user-name">Alex Admin</span>
+                            <span class="user-role">Gestor de Frota</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Views Container -->
+            <div class="views-container">
+                <!-- Dashboard View -->
+                <section id="dashboard-view" class="view active">
+                    <div class="view-header">
+                        <div>
+                            <h1>Quadro da Frota</h1>
+                            <p>Visão geral da sua frota hoje.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openVehicleModal()">
+                            <i class="ph ph-plus"></i> Novo Veículo
+                        </button>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon bg-blue"><i class="ph ph-car"></i></div>
+                            <div class="stat-info">
+                                <h3>Total Veículos</h3>
+                                <p id="stat-total">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-green"><i class="ph ph-check-circle"></i></div>
+                            <div class="stat-info">
+                                <h3>Veículos no Interior</h3>
+                                <p id="stat-available">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon bg-orange"><i class="ph ph-wrench"></i></div>
+                            <div class="stat-info">
+                                <h3>Em Manutenção</h3>
+                                <p id="stat-maintenance">0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-widgets">
+                        <div class="widget recent-activities">
+                            <h2>Últimas Atividades</h2>
+                            <ul class="activity-list" id="activity-list">
+                                <!-- Populated by JS -->
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Vehicles List View -->
+                <section id="vehicles-view" class="view">
+                    <div class="view-header">
+                        <div>
+                            <h1>Veículos</h1>
+                            <p>Gerencie toda a informação da sua frota.</p>
+                        </div>
+                        <div style="display: flex; gap: 12px; align-items: center;">
+                            <button class="btn btn-outline" id="btn-print-selected" onclick="printSelectedCards()" style="display: none;">
+                                <i class="ph ph-printer"></i> Imprimir Selecionados (<span id="selected-count">0</span>)
+                            </button>
+                            <button class="btn btn-primary" onclick="openVehicleModal()">
+                                <i class="ph ph-plus"></i> Adicionar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px; text-align: center;"><input type="checkbox" id="select-all-vehicles" onclick="toggleSelectAll()"></th>
+                                    <th>Placa</th>
+                                    <th>Marca/Modelo</th>
+                                    <th>Ano</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vehicle-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <!-- Users List View -->
+                <section id="users-view" class="view">
+                    <div class="view-header">
+                        <div>
+                            <h1>Usuários do Sistema</h1>
+                            <p>Gerencie o acesso e funções da equipe.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openUserModal()">
+                            <i class="ph ph-plus"></i> Adicionar
+                        </button>
+                    </div>
+
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>E-mail</th>
+                                    <th>Função</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <!-- Movements List View -->
+                <section id="movements-view" class="view">
+                    <div class="view-header">
+                        <div>
+                            <h1>Controle de Movimentação</h1>
+                            <p>Registre as entradas e saídas de veículos do complexo.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openMovementModal()">
+                            <i class="ph ph-plus"></i> Registrar Movimentação
+                        </button>
+                    </div>
+
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data e Hora</th>
+                                    <th>Veículo</th>
+                                    <th>Tipo</th>
+                                    <th>Responsável</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="movement-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <!-- Maintenance List View -->
+                <section id="maintenance-view" class="view">
+                    <div class="view-header">
+                        <div>
+                            <h1>Controle de Manutenções</h1>
+                            <p>Registre e acompanhe veículos enviados para a oficina.</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openMaintenanceModal()">
+                            <i class="ph ph-plus"></i> Lançar Saída
+                        </button>
+                    </div>
+
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data Saída</th>
+                                    <th>Veículo</th>
+                                    <th>Motivo</th>
+                                    <th>Oficina</th>
+                                    <th>O.S</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="maintenance-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <!-- Reports View -->
+                <section id="reports-view" class="view">
+                    <div class="view-header">
+                        <div>
+                            <h1>Relatórios do Complexo</h1>
+                            <p>Gere e imprima históricos detalhados da frota.</p>
+                        </div>
+                    </div>
+
+                    <div class="report-filters-card card" style="background: var(--bg-secondary); padding: 20px; border-radius: var(--radius-md); margin-bottom: 24px; border: 1px solid var(--border-color);">
+                        <div class="form-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label>Data Início</label>
+                                <input type="date" id="report-filter-start">
+                            </div>
+                            <div class="form-group">
+                                <label>Hora Início</label>
+                                <input type="time" id="report-filter-time-start">
+                            </div>
+                            <div class="form-group">
+                                <label>Data Fim</label>
+                                <input type="date" id="report-filter-end">
+                            </div>
+                            <div class="form-group">
+                                <label>Hora Fim</label>
+                                <input type="time" id="report-filter-time-end">
+                            </div>
+                            <div class="form-group">
+                                <label>Filtrar por Placa</label>
+                                <select id="report-filter-plate">
+                                    <option value="all">Todas as Placas</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Filtrar por Motorista</label>
+                                <select id="report-filter-driver">
+                                    <option value="all">Todos os Motoristas</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px; display: flex; gap: 12px;">
+                            <button class="btn btn-primary" onclick="generateReport()">
+                                <i class="ph ph-funnel"></i> Filtrar Relatório
+                            </button>
+                            <button class="btn btn-outline" onclick="printFullReport()">
+                                <i class="ph ph-printer"></i> Imprimir Resultado
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr id="report-table-header">
+                                    <th>Data</th>
+                                    <th>Veículo</th>
+                                    <th>Tipo/Motivo</th>
+                                    <th>Responsável</th>
+                                    <th>Status/Local</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reports-table-body">
+                                <tr><td colspan="5" style="text-align: center; padding: 40px; color: var(--text-secondary);">Selecione os filtros acima para gerar o relatório.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Adicionar/Editar Veículo -->
+    <div class="modal-overlay" id="vehicle-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modal-title">Adicionar Veículo</h2>
+                <button class="close-modal" onclick="closeVehicleModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <form id="vehicle-form" class="modal-body">
+                <input type="hidden" id="vehicle-id">
+                <div class="form-group">
+                    <label for="plate">Placa</label>
+                    <input type="text" id="plate" placeholder="Ex: ABC-1234" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="brand">Marca</label>
+                        <input type="text" id="brand" placeholder="Ex: Toyota" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="model">Modelo</label>
+                        <input type="text" id="model" placeholder="Ex: Corolla" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="year">Ano</label>
+                        <input type="number" id="year" placeholder="Ex: 2023" required min="1950" max="2025">
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Status</label>
+                        <select id="status" required>
+                            <option value="Disponível">Disponível</option>
+                            <option value="Em Uso">Em Uso</option>
+                            <option value="Em Manutenção">Em Manutenção</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeVehicleModal()">Cancelar</button>
+                <button type="submit" form="vehicle-form" class="btn btn-primary">Salvar Veículo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Adicionar/Editar Usuário -->
+    <div class="modal-overlay" id="user-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="user-modal-title">Adicionar Usuário</h2>
+                <button class="close-modal" onclick="closeUserModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <form id="user-form" class="modal-body">
+                <input type="hidden" id="user-id">
+                <div class="form-group">
+                    <label for="user-name">Nome Completo</label>
+                    <input type="text" id="user-name" placeholder="Ex: João da Silva" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-email">E-mail</label>
+                    <input type="email" id="user-email" placeholder="Ex: joao@empresa.com" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="user-role">Função</label>
+                        <select id="user-role" required>
+                            <option value="Administrador">Administrador</option>
+                            <option value="Gestor de Frota">Gestor de Frota</option>
+                            <option value="Motorista">Motorista</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="user-status">Status</label>
+                        <select id="user-status" required>
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="user-username">Usuário de Acesso</label>
+                        <input type="text" id="user-username" placeholder="Ex: joao_silva">
+                    </div>
+                    <div class="form-group">
+                        <label for="user-password">Senha</label>
+                        <input type="password" id="user-password" placeholder="Defina uma senha">
+                    </div>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeUserModal()">Cancelar</button>
+                <button type="submit" form="user-form" class="btn btn-primary">Salvar Usuário</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Registrar Movimentação -->
+    <div class="modal-overlay" id="movement-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="movement-modal-title">Registrar Movimentação</h2>
+                <button class="close-modal" onclick="closeMovementModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <form id="movement-form" class="modal-body">
+                <input type="hidden" id="movement-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="movement-vehicle">Veículo</label>
+                        <select id="movement-vehicle" required>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="movement-type">Tipo de Movimento</label>
+                        <select id="movement-type" required>
+                            <option value="Entrada">Entrada</option>
+                            <option value="Saída">Saída</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="movement-date">Data</label>
+                        <input type="date" id="movement-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="movement-time">Hora</label>
+                        <input type="time" id="movement-time" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="movement-driver">Motorista / Responsável</label>
+                    <input type="text" id="movement-driver" placeholder="Nome completo" required>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeMovementModal()">Cancelar</button>
+                <button type="submit" form="movement-form" class="btn btn-primary">Salvar Registro</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Registrar Manutenção -->
+    <div class="modal-overlay" id="maintenance-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="maintenance-modal-title">Lançar Manutenção</h2>
+                <button class="close-modal" onclick="closeMaintenanceModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <form id="maintenance-form" class="modal-body">
+                <input type="hidden" id="maintenance-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="maintenance-vehicle">Veículo</label>
+                        <select id="maintenance-vehicle" required>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="maintenance-date">Data de Saída</label>
+                        <input type="date" id="maintenance-date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="maintenance-reason">Motivo da Manutenção</label>
+                    <input type="text" id="maintenance-reason" placeholder="Ex: Troca de óleo, Revisão..." required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="maintenance-location">Oficina / Local</label>
+                        <input type="text" id="maintenance-location" placeholder="Nome da oficina" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="maintenance-os">Ordem de Serviço (O.S)</label>
+                        <input type="text" id="maintenance-os" placeholder="Ex: OS-9821" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="maintenance-status">Status</label>
+                    <select id="maintenance-status" required>
+                        <option value="Em Andamento">Em Andamento (Veículo Indisponível)</option>
+                        <option value="Concluída">Concluída (Veículo Disponível)</option>
+                    </select>
+                </div>
+            </form>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeMaintenanceModal()">Cancelar</button>
+                <button type="submit" form="maintenance-form" class="btn btn-primary">Salvar Registro</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal Relatório de Veículo (Scanner) -->
+    <div class="modal-overlay" id="report-modal">
+        <div class="modal" style="width: 600px;">
+            <div class="modal-header">
+                <h2 id="report-modal-title">Relatório do Veículo</h2>
+                <button class="close-modal" onclick="closeReportModal()"><i class="ph ph-x"></i></button>
+            </div>
+            <div class="modal-body" style="gap: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-primary); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div>
+                        <h3 id="report-plate" style="font-size: 24px; color: var(--accent); margin-bottom: 4px;">ABC-1234</h3>
+                        <p id="report-model" style="font-size: 16px; color: var(--text-primary); font-weight: 500;">Marca Modelo</p>
+                    </div>
+                    <div id="report-status">
+                        <span class="badge badge-success">Disponível</span>
+                    </div>
+                </div>
+                
+                <h3 style="font-size: 16px; margin-top: 8px;">Últimas Movimentações</h3>
+                <div class="data-table-container" style="max-height: 250px; overflow-y: auto;">
+                    <table class="data-table" style="font-size: 13px;">
+                        <thead>
+                            <tr>
+                                <th style="padding: 12px 16px;">Data/Hora</th>
+                                <th style="padding: 12px 16px;">Tipo</th>
+                                <th style="padding: 12px 16px;">Motorista</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeReportModal()">Fechar</button>
+                <button class="btn btn-primary" onclick="window.print()"><i class="ph ph-printer"></i> Imprimir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Printable Card Container -->
+    <div id="print-section" class="print-section">
+        <!-- Dynamic Cards inserted by JS -->
+    </div>
+
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>
